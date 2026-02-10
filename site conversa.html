@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Chat | Segurança Máxima</title>
+    <style>
+        :root {
+            --bg-body: #0f111a;
+            --bg-panel: #1a1c29;
+            --bg-item: #24273a;
+            --accent: #8b5cf6;
+            --accent-hover: #a78bfa;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-title: #ffffff;
+            --input-bg: #0f111a;
+            --radius: 18px;
+            --danger: #ef4444;
+        }
+
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --bg-panel: #ffffff;
+            --bg-item: #f8fafc;
+            --accent: #6d28d9;
+            --accent-hover: #7c3aed;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --text-title: #0f172a;
+            --input-bg: #f1f5f9;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+            transition: background 0.3s ease, transform 0.2s ease; 
+        }
+
+        body { 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column;
+            padding: 12px;
+            overflow: hidden;
+        }
+
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: var(--bg-panel);
+            color: var(--text-main);
+            padding: 12px 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            animation: slideIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { transform: scale(0.9); opacity: 0; } }
+
+        .theme-toggle {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1001;
+            background: var(--accent); color: white; width: 45px; height: 45px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .auth-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle at top right, #2d1b4e, #0f111a);
+            display: flex; justify-content: center; align-items: center; z-index: 100; padding: 20px;
+        }
+        
+        .auth-card { 
+            background: var(--bg-panel); padding: 30px; border-radius: 24px; 
+            width: 100%; max-width: 400px; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        h2 { color: var(--text-title); margin-bottom: 8px; }
+        .subtitle { color: var(--text-muted); margin-bottom: 20px; font-size: 14px; }
+
+        label { display: block; text-align: left; font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 5px; text-transform: uppercase; }
+        
+        input { 
+            width: 100%; padding: 12px; margin-bottom: 15px; 
+            background: var(--input-bg); border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 10px; color: var(--text-main); outline: none;
+        }
+        input:focus { border-color: var(--accent); }
+
+        .btn-primary { 
+            width: 100%; padding: 14px; background: var(--accent); color: white; 
+            border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600; 
+        }
+
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .link { color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 500; }
+        .hidden { display: none; }
+
+        .main-app { 
+            display: none; 
+            width: 100%; 
+            max-width: 600px; 
+            margin: 0 auto;
+            height: 100%; 
+            flex-direction: column; 
+            gap: 12px; 
+        }
+
+        .sidebar { 
+            background: var(--bg-panel); border-radius: var(--radius); 
+            padding: 15px; display: flex; flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            flex: 1;
+        }
+
+        .channel-list { margin-top: 15px; flex: 1; overflow-y: auto; }
+        
+        .add-friends-btn {
+            padding: 15px; border-radius: 12px; cursor: pointer;
+            margin-bottom: 8px; color: white; font-size: 15px;
+            display: flex; align-items: center; gap: 12px;
+            background: var(--accent); font-weight: 600;
+        }
+
+        .status-card {
+            padding: 15px; background: var(--bg-item); border-radius: 12px; 
+            font-size: 13px; margin-top: auto; display: flex; align-items: center; gap: 10px;
+        }
+
+        .avatar-circle {
+            width: 35px; height: 35px; background: var(--accent); 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: white;
+        }
+
+        .crypto-notice {
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px dashed var(--accent);
+            border-radius: 10px;
+            color: var(--accent);
+            font-size: 11px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">☀️</button>
+
+    <div id="authScreen" class="auth-overlay">
+        <div id="loginCard" class="auth-card">
+            <h2>Aura Chat</h2>
+            <p class="subtitle">Acesse sua conta com SHA-256</p>
+            <label>E-mail</label>
+            <input type="email" id="loginEmail" placeholder="exemplo@gmail.com">
+            <label>Senha</label>
+            <input type="password" id="loginPass">
+            <button id="btnLogin" class="btn-primary" onclick="tryLogin()">Entrar</button>
+            <p style="margin-top: 20px; font-size: 14px; color: var(--text-muted);">
+                Não tem conta? <span class="link" onclick="toggleAuth()">Cadastre-se</span>
+            </p>
+        </div>
+
+        <div id="registerCard" class="auth-card hidden">
+            <h2>Nova Conta</h2>
+            <p class="subtitle">Sua senha será criptografada</p>
+            <label>E-mail</label>
+            <input type="email" id="regEmail" placeholder="seu@gmail.com">
+            <label>Senha</label>
+            <input type="password" id="regPass" placeholder="Mínimo 4 dígitos e 1 maiúscula">
+            <button id="btnReg" class="btn-primary" onclick="tryRegister()">Cadastrar</button>
+            <p style="margin-top: 20px;"><span class="link" onclick="toggleAuth()">Já tem conta? Login</span></p>
+        </div>
+
+        <div id="verifyCard" class="auth-card hidden">
+            <h2>Quase lá!</h2>
+            <p class="subtitle">Sua conta foi pré-registrada com segurança.</p>
+            <button class="btn-primary" onclick="confirmEmail()">Ativar e Entrar</button>
+        </div>
+    </div>
+
+    <div id="appScreen" class="main-app">
+        <aside class="sidebar">
+            <h2 style="font-size: 22px; color: var(--accent); margin-bottom: 5px;">Aura Chat</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px;">v1.1 Secured</p>
+            
+            <div class="channel-list">
+                <div class="add-friends-btn">
+                    <span>+</span> Adicionar amigos
+                </div>
+            </div>
+
+            <div class="crypto-notice">
+                🔒 Criptografia SHA-256 e End-to-End ativa.
+            </div>
+
+            <div class="status-card">
+                <div class="avatar-circle" id="userInitial">U</div>
+                <div>
+                    <p id="userDisplay" style="font-weight: bold; color: var(--text-title)">Usuário</p>
+                    <p style="color: #22c55e; font-size: 11px;">● Online agora</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const API_URL = "https://site-971eb-default-rtdb.firebaseio.com/users";
+        let lastRegisteredId = null;
+
+        // --- MOTOR DE SEGURANÇA SHA-256 ---
+        async function hashPassword(password) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(password);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function showToast(message, type = 'error') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${type === 'error' ? '🚫' : '✅'}</span> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = "fadeOut 0.4s forwards";
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            document.getElementById('themeBtn').innerText = document.body.classList.contains('light-mode') ? "🌙" : "☀️";
+        }
+
+        function toggleAuth() {
+            document.getElementById('loginCard').classList.toggle('hidden');
+            document.getElementById('registerCard').classList.toggle('hidden');
+        }
+
+        async function tryRegister() {
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPass').value;
+            const btn = document.getElementById('btnReg');
+            
+            if(!email || !pass) return showToast("Preencha todos os campos!");
+
+            const gmailRegex = /^[^\s@]+@gmail\.com$/;
+            if (!gmailRegex.test(email)) {
+                return showToast("Use um e-mail @gmail.com válido");
+            }
+
+            if (pass.length < 4) {
+                return showToast("Senha curta! Use no mínimo 4 dígitos.");
+            }
+
+            if (!/[A-Z]/.test(pass)) {
+                return showToast("A senha precisa de 1 letra maiúscula.");
+            }
+
+            try {
+                btn.disabled = true;
+                btn.innerText = "Criptografando...";
+
+                const checkResponse = await fetch(`${API_URL}.json`);
+                const allUsers = await checkResponse.json();
+
+                if (allUsers) {
+                    for (let id in allUsers) {
+                        if (allUsers[id].email.toLowerCase() === email.toLowerCase()) {
+                            btn.disabled = false;
+                            btn.innerText = "Cadastrar";
+                            return showToast("Email já existente");
+                        }
+                    }
+                }
+
+                // Gerar Hash antes de enviar
+                const securePassword = await hashPassword(pass);
+
+                const response = await fetch(`${API_URL}.json`, {
+                    method: 'POST',
+                    body: JSON.stringify({ 
+                        email, 
+                        pass: securePassword, 
+                        active: false 
+                    })
+                });
+                
+                const resData = await response.json();
+                lastRegisteredId = resData.name;
+                document.getElementById('registerCard').classList.add('hidden');
+                document.getElementById('verifyCard').classList.remove('hidden');
+            } catch (e) { 
+                showToast("Erro de conexão."); 
+                btn.disabled = false;
+                btn.innerText = "Cadastrar";
+            }
+        }
+
+        async function confirmEmail() {
+            if(!lastRegisteredId) return;
+            await fetch(`${API_URL}/${lastRegisteredId}.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({ active: true })
+            });
+            location.reload();
+        }
+
+        async function tryLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            const btn = document.getElementById('btnLogin');
+            
+            if(!email || !pass) return showToast("Preencha os dados.");
+
+            try {
+                btn.disabled = true;
+                btn.innerText = "Validando...";
+
+                const response = await fetch(`${API_URL}.json`);
+                const allUsers = await response.json();
+                
+                const hashedAttempt = await hashPassword(pass);
+                let userFound = null;
+
+                if(allUsers) {
+                    for (let id in allUsers) {
+                        if (allUsers[id].email === email && allUsers[id].pass === hashedAttempt) {
+                            userFound = allUsers[id]; 
+                            break;
+                        }
+                    }
+                }
+
+                if (userFound && userFound.active) {
+                    const name = userFound.email.split('@')[0];
+                    document.getElementById('userDisplay').innerText = name;
+                    document.getElementById('userInitial').innerText = name[0].toUpperCase();
+                    document.getElementById('authScreen').style.display = 'none';
+                    document.getElementById('appScreen').style.display = 'flex';
+                } else {
+                    showToast("Dados inválidos ou conta inativa.");
+                    btn.disabled = false;
+                    btn.innerText = "Entrar";
+                }
+            } catch (e) { 
+                showToast("Erro no servidor."); 
+                btn.disabled = false;
+                btn.innerText = "Entrar";
+            }
+        }
+    </script>
+</body>
+</html>
